@@ -1,8 +1,8 @@
 {
   "format": "vauz-release",
   "version": 1,
-  "issuedAt": 1798773173,
-  "expiresAt": 1799032373,
+  "issuedAt": 1798783200,
+  "expiresAt": 1799042400,
   "minimumSupported": "2.0",
   "lines": [
     {
@@ -11,5 +11,30 @@
       "security": false
     }
   ],
-  "artifacts": []
+  "artifacts": [
+    {
+      "version": "2.0.0",
+      "platform": "darwin-aarch64",
+      "url": "https://vauz.app/download/Vauz-2.0.0-darwin-aarch64.app.tar.gz",
+      "sha256": "8cab94985b3d55655f475fb28a44826070c5d12dbaca429fe9e0a8e965466240",
+      "size": 14926510,
+      "signature": "untrusted comment: signature from minisign secret key\nRUT4+uX4KFC4zpN/uuoQU/6aFlpouxr1YxeysDdshryC4tOq86HkyCK5H11YYI4BFrg+YlotMNA68EndeEteu9XBVnkFkumHNAQ=\ntrusted comment: Vauz 2.0.0 darwin-aarch64\nk10CenpbewQupDqh4YiaYzoATFhXXxLotonSjaHVD8PqFYTXSU5dWMkVjOxA2oXuwaxSjbP6g7NLiSP/HZKPAg==\n"
+    },
+    {
+      "version": "2.0.0",
+      "platform": "windows-x86_64",
+      "url": "https://vauz.app/download/Vauz-2.0.0-windows-x86_64-setup.exe",
+      "sha256": "cc7a2f9a9e600a018f23de25ad8d2ce736b208daa76693a4ff9d1516e7d28168",
+      "size": 12199856,
+      "signature": "untrusted comment: signature from minisign secret key\nRUT4+uX4KFC4zkObYMS5uBfOSa6Cm8tcdTNGc5kibrKmcdQvZWlgTNHxTktWGlW5sjRdjGLmNwcsz3qfUeVH6csRKXWB7m9lbgU=\ntrusted comment: Vauz 2.0.0 windows-x86_64\nJ8rtiGNAopbCBvJ92BA/gJiXcYE7ry8BMhlSZSvpeH/DZmQjT1OuT0TEK6f1+Hk8mU6gbtwcy5nwW1QEJ2fmBw==\n"
+    },
+    {
+      "version": "2.0.0",
+      "platform": "linux-x86_64",
+      "url": "https://vauz.app/download/Vauz-2.0.0-linux-x86_64.AppImage",
+      "sha256": "271ce513a3ea0dc64b4b4203caa941e02b3572b7a8984035a74398a78a7f5b5b",
+      "size": 92449272,
+      "signature": "untrusted comment: signature from minisign secret key\nRUT4+uX4KFC4zjQpHDknZew2KOhEtuzkRzLNX2N+iXvpVm77jB8RlHItS4vs4sBC68atqmal8/MQkahXwXox+tpjqTxMUpW9hgg=\ntrusted comment: Vauz 2.0.0 linux-x86_64\nFCbVNH4GiTiolYiM0JyejY2M9gI7zSxMEmtE8FgPZciGmarBjEHMSoXk7QaduskDWHxy0bDay34WyxCPfLJsBw==\n"
+    }
+  ]
 }
