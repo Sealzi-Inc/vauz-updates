@@ -1,0 +1,108 @@
+name: Renew the list
+
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: write
+
+concurrency:
+  group: renew-list
+  cancel-in-progress: false
+
+jobs:
+  renew:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+
+      - name: Fetch the tool and check it
+        env:
+          TOOL_URL: ${{ secrets.TOOL_URL }}
+          TOOL_SHA256: ${{ secrets.TOOL_SHA256 }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --tlsv1.2 --retry 2 --max-time 120 --output "$RUNNER_TEMP/bin/tool" "$TOOL_URL"
+          echo "$TOOL_SHA256  $RUNNER_TEMP/bin/tool" | sha256sum --check --strict
+          chmod 0755 "$RUNNER_TEMP/bin/tool"
+
+      - name: Fetch the published list
+        env:
+          LIST_HOST: ${{ secrets.LIST_HOST }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/published"
+          for f in release.json release.json.minisig release.json.mldsa; do
+            curl --fail --silent --show-error --proto '=https' --tlsv1.2 --retry 2 --max-redirs 0 \
+              --max-time 60 --output "$RUNNER_TEMP/published/$f" "https://$LIST_HOST/updates/$f"
+          done
+
+      - name: Renew the list
+        id: renew
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/work" "$RUNNER_TEMP/new"
+          "$RUNNER_TEMP/bin/tool" renew . "$RUNNER_TEMP/published" "$RUNNER_TEMP/work"
+          if [ -s "$RUNNER_TEMP/work/release.json" ]; then
+            echo "renewed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare
+        if: steps.renew.outputs.renewed == 'true'
+        env:
+          AWS_ROLE_ID: ${{ secrets.AWS_ROLE_ID }}
+        run: |
+          set -euo pipefail
+          [[ "$AWS_ROLE_ID" =~ ^AROA[A-Z0-9]+$ ]] || exit 1
+          echo "::add-mask::$AWS_ROLE_ID"
+
+      - name: Sign in
+        if: steps.renew.outputs.renewed == 'true'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ secrets.AWS_ROLE_NAME }}
+          aws-region: ${{ secrets.AWS_REGION }}
+          role-session-name: renew-list
+          mask-aws-account-id: true
+
+      - name: Sign and check
+        if: steps.renew.outputs.renewed == 'true'
+        env:
+          KMS_KEY_ED25519: ${{ secrets.KMS_KEY_ED25519 }}
+          KMS_KEY_MLDSA: ${{ secrets.KMS_KEY_MLDSA }}
+        run: |
+          set -euo pipefail
+          tool="$RUNNER_TEMP/bin/tool"
+          work="$RUNNER_TEMP/work"
+          sign() {
+            aws kms sign --key-id "$1" --signing-algorithm "$2" --message-type "$3" \
+              --message "fileb://$work/$4" --output text --query Signature \
+              | base64 --decode > "$work/$4.sig"
+          }
+          sign "$KMS_KEY_ED25519" ED25519_SHA_512 RAW ed25519-1
+          "$tool" second "$work"
+          sign "$KMS_KEY_ED25519" ED25519_SHA_512 RAW ed25519-2
+          kind="$(cat "$work/mldsa-type")"
+          sign "$KMS_KEY_MLDSA" ML_DSA_SHAKE_256 "$kind" mldsa
+          "$tool" finish "$work" "$RUNNER_TEMP/new"
+
+      - name: Publish
+        if: steps.renew.outputs.renewed == 'true'
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/new/release.json.minisig" "$RUNNER_TEMP/new/release.json.mldsa" \
+            "$RUNNER_TEMP/new/release.json" .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release.json release.json.minisig release.json.mldsa
+          git commit --quiet -m "Renew the list, $(date -u +%F)"
+          git push --quiet origin HEAD:main
