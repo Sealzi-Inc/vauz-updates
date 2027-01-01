@@ -1,0 +1,15 @@
+{
+  "format": "vauz-release",
+  "version": 1,
+  "issuedAt": 1798769266,
+  "expiresAt": 1799028466,
+  "minimumSupported": "2.0",
+  "lines": [
+    {
+      "line": "2.0",
+      "latest": "2.0.0",
+      "security": false
+    }
+  ],
+  "artifacts": []
+}
